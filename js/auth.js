@@ -4,8 +4,12 @@ const Auth = (() => {
   let currentUser = null;
   let watching = false;
   const listeners = new Set();
+  function isTeamMember(user) {
+    return ["investigator", "admin"].includes(user?.app_metadata?.role);
+  }
+
   function setUser(user) {
-    currentUser = user || null;
+    currentUser = isTeamMember(user) ? user : null;
     setTimeout(() => listeners.forEach(listener => listener(currentUser)), 0);
   }
   function watch() {
@@ -27,7 +31,9 @@ const Auth = (() => {
       watch();
       const { data, error } = await DB.client().auth.getSession();
       if (error) throw error;
-      setUser(data?.session?.user);
+      const user = data?.session?.user;
+      if (user && !isTeamMember(user)) await logout();
+      else setUser(user);
       return currentUser;
     }
     const raw = sessionStorage.getItem(SESSION_KEY);
@@ -43,18 +49,20 @@ const Auth = (() => {
       if (error) throw new Error(error.status === 400 || error.status === 401
         ? "El correo o la contraseña no son correctos."
         : "No se pudo conectar con el servicio de acceso. Revisa la conexión e inténtalo de nuevo.");
+      if (!isTeamMember(data.user)) {
+        await logout();
+        throw new Error("Esta cuenta necesita autorización del equipo investigador.");
+      }
       setUser(data.user);
       return currentUser;
     }
 
-    if (email === SID_CONFIG.DEMO_USER.email && password === SID_CONFIG.DEMO_USER.password) {
-      currentUser = { email, demo: true };
+    if (email.trim() && password) {
+      currentUser = { email: email.trim(), demo: true };
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
       return currentUser;
     }
-    throw new Error(
-      `Modo demo activo. Usa: ${SID_CONFIG.DEMO_USER.email} / ${SID_CONFIG.DEMO_USER.password}`
-    );
+    throw new Error("Escribe un correo y una contraseña para continuar en modo demostración.");
   }
 
   async function logout() {
