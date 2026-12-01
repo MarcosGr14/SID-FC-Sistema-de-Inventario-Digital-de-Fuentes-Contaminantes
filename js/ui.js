@@ -1209,12 +1209,14 @@ const UI = (() => {
     title.textContent = "Conectando con el inventario";
     message.textContent = "La navegación está disponible mientras cargan los registros.";
     try {
-      await Promise.all([
-        navigator.onLine || DB.mode() === "demo"
-          ? Inspections.cargarLimites().then(() => SIDCriteria.setStatus("ready")).catch(error => { SIDCriteria.setStatus("error"); throw error; })
-          : SIDCriteria.setStatus("error"),
-        Auth.restore()
-      ]);
+      if (navigator.onLine || DB.mode() === "demo") {
+        await Promise.all([
+          Inspections.cargarLimites().then(() => SIDCriteria.setStatus("ready")).catch(error => { SIDCriteria.setStatus("error"); throw error; }),
+          Auth.restore()
+        ]);
+      } else {
+        SIDCriteria.setStatus("error");
+      }
       await refrescarDatos();
       datosDisponibles = true;
       poblarParametros();

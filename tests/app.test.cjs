@@ -70,6 +70,7 @@ test('an offline launch renders the cached public inventory without querying rem
   const a = app(false, [], {
     beforeInit: `
       Object.defineProperty(navigator, 'onLine', { value: false });
+      Auth.restore = async () => { throw new Error('Cannot refresh a session offline'); };
       localStorage.setItem('sidfc_public_read_cache_v1', JSON.stringify({
         savedAt: Date.now(),
         fuentes: [{ id: 'public-1', nombre: 'Punto público', tipo: 'agua', lat: 8.9, lng: -79.5 }],

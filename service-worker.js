@@ -1,4 +1,4 @@
-const CACHE = "sid-fc-shell-v2";
+const CACHE = "sid-fc-shell-v3";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./favicon.svg",
   "./css/style.css?v=20261201.1",
@@ -8,7 +8,7 @@ const SHELL = [
   "./js/config.js?v=20261201.1", "./js/db.js?v=20261201.1", "./js/map.js?v=20261201.1",
   "./js/auth.js?v=20261201.1", "./js/guide.js?v=20261201.1", "./js/inspections.js?v=20261201.1",
   "./js/export.js?v=20261201.1", "./js/chart.js?v=20261201.1", "./js/criteria.js?v=20261201.1",
-  "./js/workflows.js?v=20261201.1", "./js/ui.js?v=20261201.1", "./js/main.js?v=20261201.1"
+  "./js/workflows.js?v=20261201.1", "./js/ui.js?v=20261201.2", "./js/main.js?v=20261201.1"
 ];
 self.addEventListener("install", (event) => event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (event) => event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith("sid-fc-shell-") && key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim())));
