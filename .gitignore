@@ -10,6 +10,7 @@ tmp/
 backups/
 *.dump
 *.sql.gz
+/supabase/.temp/
 
 # Secrets and local configuration
 .env
