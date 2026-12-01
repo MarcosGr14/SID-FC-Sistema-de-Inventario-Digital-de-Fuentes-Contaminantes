@@ -18,10 +18,11 @@ function app(offline = false, extra = [], options = {}) {
   w.scrollTo = () => {};
   w.HTMLElement.prototype.scrollIntoView = () => {};
   w.console.error = () => {};
+  const teamSession = user => user ? { user: { app_metadata: {role: 'investigator'}, ...user } } : null;
   w.supabase = { createClient(_url,_key,settings) {
     w.__sdkFetch=settings.global.fetch;
     clients++;
-    return { auth: { getSession: async () => ({ data: { session: options.user ? { user:options.user } : null } }), onAuthStateChange(callback) { w.__emitAuth=(event,user)=>callback(event,user?{user}:null);return {data:{subscription:{unsubscribe(){}}}}; }, signOut: async () => ({ error: null }) },
+    return { auth: { getSession: async () => ({ data: { session: teamSession(options.user) } }), onAuthStateChange(callback) { w.__emitAuth=(event,user)=>callback(event,teamSession(user));return {data:{subscription:{unsubscribe(){}}}}; }, signOut: async () => ({ error: null }) },
       from(table) { let first=0,last=Infinity;const filters=[];const q = { select(columns) { (w.__selects ||= []).push({table,columns});return q; }, range(from,to) { first=from;last=to;return q; }, eq(column,value) { filters.push(r=>r[column]===value);return q; }, in(column,values) { filters.push(r=>values.includes(r[column]));return q; }, insert(records) { w.__insertPayload=records; w.__insertCalls=(w.__insertCalls||0)+1;return q; }, order() { return q; }, then(resolve, reject) { return Promise.resolve().then(async () => { await pause(); return failed ? { data: null, error: new Error('Failed to fetch') } : { data: (({ fuentes, limites, inspecciones, evidencias_fuente:options.evidence||[] })[table] || []).filter(r=>filters.every(f=>f(r))).slice(first,last+1), error: null }; }).then(resolve, reject); } }; return q; }
     };
   } };
@@ -63,6 +64,25 @@ test('public queries select only approved public fields while authenticated quer
   assert.equal(investigatorApp.w.__selects.find(x=>x.table==='fuentes').columns,'*');
   assert.equal(investigatorApp.w.__selects.find(x=>x.table==='inspecciones').columns,'*');
   investigatorApp.dom.window.close();
+});
+
+test('an offline launch renders the cached public inventory without querying remote limits', async () => {
+  const a = app(false, [], {
+    beforeInit: `
+      Object.defineProperty(navigator, 'onLine', { value: false });
+      localStorage.setItem('sidfc_public_read_cache_v1', JSON.stringify({
+        savedAt: Date.now(),
+        fuentes: [{ id: 'public-1', nombre: 'Punto público', tipo: 'agua', lat: 8.9, lng: -79.5 }],
+        inspecciones: []
+      }));
+    `
+  });
+  await a.init;
+  assert.equal(a.w.document.getElementById('connectionTitle').textContent, 'Consulta sin conexión');
+  assert.match(a.w.document.getElementById('tablaResumenFuentes').textContent, /Punto público/);
+  assert.equal(a.w.document.getElementById('btnGuardarInspeccion').disabled, true);
+  assert.deepEqual(a.w.__selects || [], []);
+  a.dom.window.close();
 });
 test('history, pagination, source map action, and profile preserve every measurement', async () => {
   const a = app(), d = a.w.document; await a.init;
@@ -316,6 +336,33 @@ test('failed logout reports failure and preserves the session for retry', async 
   a.evaluate('DB.client().auth.signOut=async()=>({error:Error("Network error")})');
   await assert.rejects(a.evaluate('Auth.logout()'),/No se pudo cerrar/);
   assert.equal(a.evaluate('Auth.user().id'),'inspector');a.dom.window.close();
+});
+
+test('an account cannot authorize itself through editable user metadata', async () => {
+  const a = app();
+  await a.init;
+  a.evaluate(`DB.client().auth.signInWithPassword = async () => ({
+    data: { user: { id: "visitor", user_metadata: { role: "investigator" } } }
+  })`);
+  await assert.rejects(a.evaluate('Auth.login("visitor@example.org", "test")'), /necesita autorización/);
+  assert.equal(a.evaluate('Auth.user()'), null);
+  assert.equal(a.w.document.getElementById('btnGuardarInspeccion').disabled, true);
+  a.dom.window.close();
+});
+
+test('the SDK fetch wrapper preserves an empty logout response', async () => {
+  const a = app();
+  await a.init;
+  a.w.Response = Response;
+  a.w.fetch = async () => ({
+    status: 204,
+    body: {},
+    arrayBuffer: async () => new ArrayBuffer(0)
+  });
+  const response = await a.w.__sdkFetch('https://example.org/auth/logout');
+  assert.equal(response.status, 204);
+  assert.equal(response.body, null);
+  a.dom.window.close();
 });
 
 test('data request timeout still applies while the response body is loading', async () => {

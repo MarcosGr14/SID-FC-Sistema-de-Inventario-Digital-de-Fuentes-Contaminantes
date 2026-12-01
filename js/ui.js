@@ -20,13 +20,6 @@ const UI = (() => {
   const HISTORICO_POR_PAGINA = 6;
   const FUENTES_POR_PAGINA = 5;
   const HISTORIAL_PERFIL_POR_PAGINA = 5;
-  const NOMBRES_CUENTAS_EQUIPO = {
-    "marcos.gaitan@sidfc.test": "Marcos Gaitan",
-    "diego.cedeno@sidfc.test": "Diego Cedeño",
-    "isabella.castro@sidfc.test": "Isabella Castro",
-    "kevin.florez@sidfc.test": "Kevin Florez",
-    "madeleyn.delgado@sidfc.test": "Madeleyn Delgado",
-  };
   function toast(msg, isError = false) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -76,18 +69,27 @@ const UI = (() => {
     return new File([optimized], `${file.name.replace(/\.[^.]+$/, "") || "evidencia"}.jpg`, { type: "image/jpeg", lastModified: Date.now() });
   }
 
-  function enlazarVistaPrevia(inputId, previewId) {
-    const input = document.getElementById(inputId), preview = document.getElementById(previewId);
-    input.addEventListener("change", () => {
+  function prepararSelectorFoto(inputId, previewId) {
+    const archivo = document.getElementById(inputId);
+    const camara = document.getElementById(`${inputId}Camara`);
+    const preview = document.getElementById(previewId);
+    function actualizarVistaPrevia(foto) {
       if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
-      if (!input.files?.[0]) { preview.hidden = true; preview.removeAttribute("src"); return; }
-      const url = URL.createObjectURL(input.files[0]);
-      preview.dataset.url = url; preview.src = url; preview.hidden = false;
-    });
-    input.form?.addEventListener("reset", () => setTimeout(() => {
-      if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
-      delete preview.dataset.url; preview.hidden = true; preview.removeAttribute("src");
-    }, 0));
+      delete preview.dataset.url;
+      preview.removeAttribute("src");
+      preview.hidden = !foto;
+      if (foto) preview.src = preview.dataset.url = URL.createObjectURL(foto);
+    }
+    const seleccion = () => archivo.files?.[0] || camara.files?.[0] || null;
+    for (const [entrada, alternativa] of [[archivo, camara], [camara, archivo]]) {
+      entrada.disabled = !DB.hasEvidenceStorage();
+      entrada.addEventListener("change", () => {
+        if (entrada.files?.length) alternativa.value = "";
+        actualizarVistaPrevia(seleccion());
+      });
+    }
+    archivo.form.addEventListener("reset", () => actualizarVistaPrevia(null));
+    return seleccion;
   }
   function fuentesConEstado() {
     return fuentes.map((f) => {
@@ -480,7 +482,9 @@ const UI = (() => {
   async function refrescarDatos() {
     const version = ++versionDatos;
     DB.beginPublicRead();
-    const [nuevasFuentes, nuevasInspecciones] = await Promise.all([DB.getFuentes(), DB.getInspecciones()]);
+    const [nuevasFuentes, nuevasInspecciones] = DB.mode() === "supabase" && !navigator.onLine
+      ? DB.readOfflineInventory()
+      : await Promise.all([DB.getFuentes(), DB.getInspecciones()]);
     if (version !== versionDatos) return;
     DB.savePublicRead(nuevasFuentes, nuevasInspecciones);
     versionFotos++;
@@ -511,8 +515,7 @@ const UI = (() => {
 
     if (u) {
       tag.hidden = false;
-      const correo = String(u.email || "").toLowerCase();
-      const nombreVisible = u.user_metadata?.full_name || NOMBRES_CUENTAS_EQUIPO[correo] || u.email;
+      const nombreVisible = u.user_metadata?.full_name || u.email;
       tag.textContent = nombreVisible;
       tag.title = u.email || "";
       btnLogin.textContent = "Cerrar sesión";
@@ -623,8 +626,7 @@ const UI = (() => {
   }
 
   function wireFuenteModal() {
-    enlazarVistaPrevia("nfFoto", "nfFotoPreview");
-    if (!DB.hasEvidenceStorage()) document.getElementById("nfFoto").disabled = true;
+    const fotoSeleccionada = prepararSelectorFoto("nfFoto", "nfFotoPreview");
     function abrirRegistroFuente(desdeInspeccion = false) {
       if (!Auth.user()) {
         abrirFuenteDespuesDelLogin = desdeInspeccion;
@@ -716,7 +718,7 @@ const UI = (() => {
       const tipo = document.getElementById("nfCategoria").value;
       const categoria_fuente = document.getElementById("nfCategoriaFuente").value;
       const ubicacion = document.getElementById("nfUbicacion").value.trim();
-      const foto = document.getElementById("nfFoto").files?.[0] || null;
+      const foto = fotoSeleccionada();
       const lat = parseFloat(document.getElementById("nfLat").value);
       const lng = parseFloat(document.getElementById("nfLng").value);
       if (!nombre || !Number.isFinite(lat) || !Number.isFinite(lng) || lat < 7 || lat > 10 || lng < -83.5 || lng > -77) {
@@ -755,8 +757,7 @@ const UI = (() => {
   }
 
   function wireInspeccionForm() {
-    enlazarVistaPrevia("fFotoInspeccion", "fFotoInspeccionPreview");
-    if (!DB.hasEvidenceStorage()) document.getElementById("fFotoInspeccion").disabled = true;
+    const fotoSeleccionada = prepararSelectorFoto("fFotoInspeccion", "fFotoInspeccionPreview");
     document.getElementById("btnRegistrarInspeccion").addEventListener("click", () => {
       document.querySelector('.tab[data-tab="inspeccion"]').click();
       document.querySelector("#sourcePicker summary")?.focus();
@@ -788,7 +789,7 @@ const UI = (() => {
       const origen_dato = document.getElementById("fOrigenDato").value;
       const metodo_muestreo = document.getElementById("fMetodo").value.trim();
       const referencia_dato = document.getElementById("fReferenciaDato").value.trim();
-      const fotoCampo = document.getElementById("fFotoInspeccion").files?.[0] || null;
+      const fotoCampo = fotoSeleccionada();
 
       if (!fuente_id || !inspector || !Number.isFinite(valor) || !parametro || !fecha) {
         toast("Completa todos los campos obligatorios.", true);
@@ -1185,7 +1186,7 @@ const UI = (() => {
     document.getElementById("btnRetryConnection").addEventListener("click", cargarDatos);
     window.addEventListener("online", () => { cargarDatos(); document.getElementById("btnGuardarInspeccion").disabled = !Auth.user() || !datosDisponibles; });
     window.addEventListener("offline", () => {
-      document.getElementById("btnGuardarInspeccion").disabled = true;
+      reflejarSesion();
       const notice = document.getElementById("connectionNotice");
       notice.hidden = false; notice.classList.add("is-error");
       document.getElementById("connectionTitle").textContent = "Sin conexión";
@@ -1209,7 +1210,9 @@ const UI = (() => {
     message.textContent = "La navegación está disponible mientras cargan los registros.";
     try {
       await Promise.all([
-        Inspections.cargarLimites().then(() => SIDCriteria.setStatus("ready")).catch(error => { SIDCriteria.setStatus("error"); throw error; }),
+        navigator.onLine || DB.mode() === "demo"
+          ? Inspections.cargarLimites().then(() => SIDCriteria.setStatus("ready")).catch(error => { SIDCriteria.setStatus("error"); throw error; })
+          : SIDCriteria.setStatus("error"),
         Auth.restore()
       ]);
       await refrescarDatos();

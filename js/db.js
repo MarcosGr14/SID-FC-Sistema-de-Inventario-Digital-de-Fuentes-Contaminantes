@@ -79,7 +79,8 @@ const DB = (() => {
           const timer = setTimeout(abort, 10000);
           try {
             const response = await fetch(input, { ...options, signal: controller.signal });
-            const body = response.body ? await response.arrayBuffer() : null;
+            const noBody = [204, 205, 304].includes(response.status);
+            const body = response.body && !noBody ? await response.arrayBuffer() : null;
             return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
           }
           finally { clearTimeout(timer); options.signal?.removeEventListener("abort", abort); }
@@ -113,6 +114,12 @@ const DB = (() => {
 
     publicCacheStatus() { return usingPublicCache ? publicCacheRead()?.savedAt || null : null; },
     beginPublicRead() { usingPublicCache = false; },
+    readOfflineInventory() {
+      const cache = publicCacheRead();
+      if (!cache) throw new Error("Todavía no hay una copia pública disponible en este dispositivo.");
+      usingPublicCache = true;
+      return [cache.fuentes, cache.inspecciones];
+    },
     savePublicRead(fuentes, inspecciones) {
       if (isSupabase() && !usingPublicCache) publicCacheWrite(fuentes, inspecciones);
     },

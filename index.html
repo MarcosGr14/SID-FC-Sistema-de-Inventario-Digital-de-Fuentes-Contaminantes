@@ -20,7 +20,7 @@
 
 <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css"/>
 
-<link rel="stylesheet" href="css/style.css?v=20261125.1">
+<link rel="stylesheet" href="css/style.css?v=20261201.1">
 </head>
 <body>
 
@@ -246,7 +246,12 @@
             <span>Observaciones del muestreo</span>
             <textarea id="fObservaciones" rows="3" placeholder="Ej: Medición realizada con multiparámetro HQ40d. Claridad visual media."></textarea>
           </label>
-          <label class="field field--full"><span>Fotografía de campo (opcional)</span><input id="fFotoInspeccion" type="file" accept="image/*" capture="environment"><small class="field-help">Evidencia privada de esta medición. Original hasta 15 MB; se reduce a 1600 px y 5 MB al guardar.</small><img id="fFotoInspeccionPreview" class="image-preview" alt="Vista previa de la fotografía" hidden></label>
+          <div class="field field--full">
+            <label class="field"><span>Adjuntar fotografía de la medición (opcional)</span><input id="fFotoInspeccion" type="file" accept="image/*"></label>
+            <label class="field"><span>Tomar foto de la medición</span><input id="fFotoInspeccionCamara" type="file" accept="image/*" capture="environment"></label>
+            <small class="field-help">Evidencia privada. Original de hasta 15 MB.</small>
+            <img id="fFotoInspeccionPreview" class="image-preview" alt="Vista previa de la fotografía" hidden>
+          </div>
 
           <details class="criterion-editor field--full"><summary>Intervalo específico documentado</summary><div class="grid-form"><label class="field"><span>Mínimo aceptable</span><input id="fCriterioMin" type="number" step="any"></label><label class="field"><span>Máximo aceptable</span><input id="fCriterioMax" type="number" step="any"></label><label class="field field--full"><span>Documento que respalda este intervalo</span><input id="fCriterioRef" type="url" placeholder="https://institucion/documento"></label></div><p class="field-help">Los intervalos de esta guía no se aplican automáticamente a contextos distintos.</p></details>
           <div class="field--full form-actions">
@@ -421,7 +426,12 @@
         <span>Referencia del sitio</span>
         <input id="nfUbicacion" type="text" placeholder="Ej.: Juan Díaz, junto al río; planta de tratamiento…">
       </label>
-      <label class="field"><span>Fotografía de la fuente (opcional)</span><input id="nfFoto" type="file" accept="image/*" capture="environment"><small class="field-help">Se guarda de forma privada y se puede agregar desde la cámara del dispositivo.</small><img id="nfFotoPreview" class="image-preview" alt="Vista previa de la fotografía" hidden></label>
+      <div class="field">
+        <label class="field"><span>Adjuntar fotografía de la fuente (opcional)</span><input id="nfFoto" type="file" accept="image/*"></label>
+        <label class="field"><span>Tomar foto de la fuente</span><input id="nfFotoCamara" type="file" accept="image/*" capture="environment"></label>
+        <small class="field-help">Evidencia privada. Original de hasta 15 MB.</small>
+        <img id="nfFotoPreview" class="image-preview" alt="Vista previa de la fotografía" hidden>
+      </div>
       <div class="field-row">
         <label class="field">
           <span>Latitud</span>
@@ -521,17 +531,17 @@
 <script src="assets/vendor/leaflet/leaflet.js"></script>
 <script src="assets/vendor/supabase-2.119.0.js"></script>
 
-<script src="js/config.js?v=20261125.1"></script>
-<script src="js/db.js?v=20261125.1"></script>
-<script src="js/map.js?v=20261125.1"></script>
-<script src="js/auth.js?v=20261125.1"></script>
-<script src="js/guide.js?v=20261125.1"></script>
-<script src="js/inspections.js?v=20261125.1"></script>
-<script src="js/export.js?v=20261125.1"></script>
-<script src="js/chart.js?v=20261125.1"></script>
-<script src="js/criteria.js?v=20261125.1"></script>
-<script src="js/workflows.js?v=20261125.1"></script>
-<script src="js/ui.js?v=20261125.1"></script>
-<script src="js/main.js?v=20261125.1"></script>
+<script src="js/config.js?v=20261201.1"></script>
+<script src="js/db.js?v=20261201.1"></script>
+<script src="js/map.js?v=20261201.1"></script>
+<script src="js/auth.js?v=20261201.1"></script>
+<script src="js/guide.js?v=20261201.1"></script>
+<script src="js/inspections.js?v=20261201.1"></script>
+<script src="js/export.js?v=20261201.1"></script>
+<script src="js/chart.js?v=20261201.1"></script>
+<script src="js/criteria.js?v=20261201.1"></script>
+<script src="js/workflows.js?v=20261201.1"></script>
+<script src="js/ui.js?v=20261201.1"></script>
+<script src="js/main.js?v=20261201.1"></script>
 </body>
 </html>

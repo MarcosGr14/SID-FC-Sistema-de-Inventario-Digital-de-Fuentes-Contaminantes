@@ -122,12 +122,12 @@ Trabajar por fase en rama revisable y aplicar migraciones aditivas, con copias d
 - Acuerdos: exposición pública solo de datos aprobados; respaldos fuera del árbol y excluidos en adelante, historial conservado; PWA con caché de consulta, sin escrituras offline.
 - [x] Revisión inicial: checkout limpio en `main`, estructura y módulos relevantes inspeccionados.
 - [x] Contrato confirmado: el público solo consulta registros publicados; nombres y observaciones internas quedan reservados.
-- [~] Fase 0 — contrato de datos y privacidad (políticas preparadas; falta validar en PostgreSQL de staging)
+- [x] Fase 0 — contrato de datos y privacidad (políticas verificadas con pgTAP en Supabase local)
 - [~] Fase 1 — criterios ambientales (catálogo ampliado; falta revisión experta parámetro por parámetro)
-- [~] Fase 2 — transparencia pública segura (consultas y caché limitadas; falta probar RLS real y publicación)
+- [x] Fase 2 — transparencia pública segura (RLS en Supabase local, publicación de prueba y consulta anónima en Supabase remoto)
 - [~] Fase 3 — flujo de campo y diseño móvil (captura integrada; falta recorrido en dispositivos físicos)
-- [~] Fase 4 — PWA (shell y lectura pública cacheados; falta validar instalación en Android/iOS)
-- [~] Fase 5 — fotografía/cámara (UI, optimización y Storage; falta verificar Storage real y permisos de cámara)
+- [~] Fase 4 — PWA (instalabilidad en Chromium y reapertura sin red verificadas; instalación nativa en Android/iOS pendiente)
+- [~] Fase 5 — fotografía/cámara (carga, asociación y privacidad comprobadas con Storage local; captura nativa pendiente)
 - [x] Fase 6 — gráficas (línea, puntos y barras implementadas; falta validar datos reales representativos)
 - [~] Fase 7 — rendimiento y aceptación (regresión aprobada; faltan mediciones de carga y datos reales)
 - [~] Fase 8 — `.gitignore`, README y entrega (actualizados en la rama y PR borrador #1; falta revisar/validar antes de fusionar)
@@ -139,8 +139,8 @@ Trabajar por fase en rama revisable y aplicar migraciones aditivas, con copias d
 - Ajustados los grants del esquema base y ampliación para que una repetición de scripts no restaure lectura anónima de tablas completas.
 - `js/db.js` solicita a `anon` solo columnas públicas; los usuarios autenticados conservan la consulta completa.
 - Añadida cobertura de consultas públicas/autenticadas en `tests/app.test.cjs` y casos pgTAP en `supabase/tests/publicacion_aprobada.test.sql`.
-- `npm test`: 42 pruebas pasan. PostgreSQL local no permitió conexión con el rol del entorno; pgTAP y las políticas aún no se ejecutan en una base de prueba. La migración no se aplicó a Supabase.
+- La migración de publicación y la corrección de lectura anónima están aplicadas en Supabase remoto. Las pruebas pgTAP se ejecutaron en una instancia local de Supabase.
 - Iteración actual: PWA instalable y cacheada para consulta pública aprobada (7 días); campos de fotografía/cámara para fuente y medición, con re-encodificación y reducción; vistas de línea/puntos/barras; aviso de transparencia; catálogo/documentación de efluentes ampliados y aclaración de CIIU/Anexo A; README y `.gitignore` actualizados.
 - `node --check` sobre JavaScript y service worker, validación JSON/iconos del manifiesto, `git diff --check` y `git check-ignore` completados sin errores.
 - Retirados del índice Git `node_modules/` y `backups/`; los archivos locales se conservan ignorados.
-- Pendiente para cerrar el acceso público: aplicar y correr `supabase/tests/publicacion_aprobada.test.sql` en Supabase de prueba, validar Storage privado con una cuenta real y aprobar/publicar datos de demostración. Esta migración no se aplicó a la base compartida.
+- La revisión del 1 de diciembre añadió RLS para cuentas autorizadas, desactivó el alta libre en Supabase remoto y validó en Chromium la escritura autenticada, el acceso a Storage y la reapertura sin red. Para activar las políticas en el proyecto remoto, asignar primero los roles de las cuentas confirmadas por el responsable. Los datos públicos requieren aprobación explícita por registro.

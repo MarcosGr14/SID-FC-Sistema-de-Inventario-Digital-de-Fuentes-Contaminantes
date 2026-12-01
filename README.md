@@ -104,6 +104,12 @@ Las dependencias Leaflet 1.9.4 y Supabase JS 2.119.0 están incluidas en `assets
 
 El esquema base está en `sql/schema.sql`; la ampliación de expedientes, tendencias y evidencias está en `sql/actualizacion_expedientes_y_tendencias.sql`. La ampliación `sql/criterios_y_archivo.sql` añade intervalos por medición y archivo recuperable, sin retirar registros. El archivo `sql/datos_prueba.sql` contiene solo datos identificados como simulación, para uso académico.
 
+### Acceso del equipo y revisión pública
+
+Desactiva el registro libre en Supabase Auth. Autoriza las cuentas del equipo desde la administración de Supabase con `app_metadata.role = investigator` y reserva `admin` para quienes aprueban publicaciones. Si asignas un rol a una cuenta que ya tenía sesión, debe volver a iniciar sesión. La migración `20261201190000_restringe_acceso_equipo.sql` restringe la lectura interna y las escrituras de inventario y evidencias a esos dos roles.
+
+Las fuentes y mediciones nuevas quedan pendientes de revisión. Tras verificar la procedencia y los campos públicos, un administrador asigna `publicado_en` primero a la fuente y después a cada medición aprobada. Para retirar una publicación se limpia ese campo. La consulta pública excluye las notas, la identidad del investigador y las fotografías. Las copias previamente cacheadas por un visitante pueden seguir disponibles sin red hasta siete días.
+
 ## 📥 Mediciones desde documentos externos
 
 En **Mediciones → Desde un informe**, selecciona un sitio e ingresa el resultado, unidad, fecha de muestreo, responsable y enlace al documento. Para varias lecturas, utiliza la plantilla CSV, revisa la vista previa y guarda el lote. Las fuentes deben estar registradas antes de importar; se omiten duplicados exactos.
